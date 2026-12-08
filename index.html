@@ -102,6 +102,7 @@ label.toggle { display: inline-flex; gap: 8px; align-items: center; cursor: poin
 .tbar { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; }
 .tbar > div { height: 100%; background: var(--accent); border-radius: 99px; }
 .personality { border-top: 4px solid var(--warn); }
+.glist { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 65ch; }
 @media (prefers-reduced-motion: no-preference) { .bar > div { transition: width 1s linear; } }
 </style>
 </head>
@@ -584,10 +585,60 @@ function baqResults() {
   <header style="display:grid;gap:6px"><h1>Your practice profile</h1></header>
   <div class="card">${html}
   <p class="hint">Practice only. The statements come from the public-domain IPIP pool, not from the BAQ. On the real test: think of yourself at work, answer quickly, stay consistent.</p></div>
-  <div class="row"><button class="primary" id="againb">Try again (new order)</button><button id="homeb">Back to start</button></div>`;
+  <div class="row"><button class="primary" id="againb">Try again (new order)</button><button id="guideb">Read: the five dimensions</button><button id="homeb">Back to start</button></div>`;
+  document.getElementById("guideb").onclick = guide;
   const mode = baq.mode;
   document.getElementById("againb").onclick = () => startBAQ(mode);
   document.getElementById("homeb").onclick = () => { baq = null; home(); };
+}
+
+/* ---------- Reading view: the five dimensions (generic, no names: the app is public) ---------- */
+const GUIDE = [
+  ["1. Emotional stability", "The other end is called “neuroticism” in research.",
+   ["What it is: how strongly you react to stress, setbacks and criticism.", "High: calm under pressure, recovers fast, steady mood.", "Low: feels stress and worry strongly, reacts quickly, can be very alert to risk.",
+    "Name origin: Hans Eysenck used “neuroticism” in the 1950s. Work tests usually flip the scale and call it “emotional stability”, because nobody wants a report that says “neurotic”.",
+    "For a transformation lead: a new role often meets resistance. Expect a question on how you stay effective in conflict or when results are slow."]],
+  ["2. Extraversion", "",
+   ["What it is: where you get your energy, from people and activity, or from focus and quiet.", "High: talkative, takes the floor, builds networks fast, likes to lead in groups.", "Low (introversion): reserved, listens first, prefers depth to breadth, thinks before speaking.",
+    "Name origin: Carl Jung made “extravert” and “introvert” popular in 1921. The Latin roots mean “turning outward” and “turning inward”.",
+    "For a transformation lead: change across many countries means influencing people with no direct authority over them."]],
+  ["3. Openness", "Also called “openness to experience” or “intellect”.",
+   ["What it is: how much you like new ideas, abstract thinking and change.", "High: curious, full of ideas, comfortable with ambiguity, gets bored by routine.", "Low: practical, prefers proven methods, values what works today.",
+    "For a transformation lead: an AI role needs high openness. Show that your ideas reach production, not only slides."]],
+  ["4. Altruism", "Called “agreeableness” in research.",
+   ["What it is: how much you put others' needs and harmony first.", "High: warm, trusting, helpful, avoids conflict.", "Low: direct, sceptical, competitive, comfortable with tough calls.",
+    "Name note: the BAQ calls it “altruism”. Most other tests call it “agreeableness”. They measure about the same thing.",
+    "For a transformation lead: staff who fear for their jobs need empathy, but resistance from other leaders needs someone who can disagree openly. Prepare examples of both."]],
+  ["5. Conscientiousness", "",
+   ["What it is: how organised, careful and persistent you are.", "High: plans, finishes what you start, attentive to detail, reliable.", "Low: flexible, spontaneous, comfortable improvising, less attached to plans.",
+    "Research note: across many studies, this is the trait that best predicts job performance.",
+    "For a transformation lead: boards ask about return on investment. Show how you turn pilots into measured, delivered results."]]
+];
+function guide() {
+  clearInterval(tick); state = null; baq = null;
+  app.innerHTML = `
+  <div class="row"><button id="gback">← Back to start</button></div>
+  <header style="display:grid;gap:8px"><h1>The five personality dimensions</h1>
+  <p class="muted">The “Big Five” is the most widely used model in work psychology, and the BAQ reports on these five traits. Each trait is a scale with two ends. Neither end is good or bad, and most people sit in the middle on most traits.</p></header>
+  <div class="card"><h2>Where the model comes from</h2>
+    <p>It starts with a simple idea: if a trait matters, people have a word for it.</p>
+    <ul class="glist"><li>1884: Francis Galton, a cousin of Darwin, counted trait words in a dictionary.</li>
+    <li>1936: Gordon Allport took about 4,500 trait words from an English dictionary.</li>
+    <li>Raymond Cattell grouped them into 16 factors.</li>
+    <li>1961: two US Air Force researchers, Tupes and Christal, reanalysed the data and kept finding five groups.</li>
+    <li>1981: Lewis Goldberg named them “the Big Five”. Costa and McCrae then built the NEO test on them.</li></ul>
+    <p class="hint">The BAQ trait names come from test-prep sites, not from Hudson itself.</p></div>
+  ${GUIDE.map(([h, sub, pts]) => `<div class="card"><h2>${h}</h2>${sub ? `<p class="muted">${sub}</p>` : ""}<ul class="glist">${pts.map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>`).join("")}
+  <div class="card"><h2>How to use this</h2><ol class="glist">
+    <li>Do the agree-scale questionnaire in this app. See which traits come out highest and lowest.</li>
+    <li>For each trait, prepare one true work example.</li>
+    <li>For your strongest trait, prepare one example where it became a risk. For example, high openness can mean starting too many initiatives at once. Interviewers often ask this, because it shows self-awareness.</li>
+    <li>On the real test, answer honestly. A profile that matches the person they meet in the interview is worth more than a “perfect” profile.</li></ol></div>
+  <div class="row"><button class="primary" id="gtest">Take the agree-scale questionnaire</button><button id="gback2">Back to start</button></div>`;
+  window.scrollTo(0, 0);
+  document.getElementById("gback").onclick = home;
+  document.getElementById("gback2").onclick = home;
+  document.getElementById("gtest").onclick = () => startBAQ("likert");
 }
 
 /* ---------- App ---------- */
@@ -622,11 +673,12 @@ function home() {
   <div class="card personality">
     <h2>Personality questionnaire (BAQ-style)</h2>
     <p class="muted">No right answers and no timer. Rehearse both formats the BAQ may use, then see your trait profile and a consistency check. Statements come from the public-domain IPIP pool, not from the BAQ.</p>
-    <div class="row"><button class="primary" id="baq-likert">Agree scale · 50 statements</button><button class="primary" id="baq-fc">Forced choice · 15 pairs</button></div>
+    <div class="row"><button class="primary" id="baq-likert">Agree scale · 50 statements</button><button class="primary" id="baq-fc">Forced choice · 15 pairs</button><button id="baq-guide">Read: the five dimensions</button></div>
     <p class="hint">Keys: A to E (or 1 to 5) on the agree scale, 1 or 2 on forced choice.</p>
   </div>`;
   document.getElementById("baq-likert").onclick = () => startBAQ("likert");
   document.getElementById("baq-fc").onclick = () => startBAQ("fc");
+  document.getElementById("baq-guide").onclick = guide;
   app.querySelectorAll("[data-start]").forEach(b => b.onclick = () => start([b.dataset.start]));
   document.getElementById("start-all").onclick = () => start(["num", "verb", "abs"]);
   document.getElementById("timed").onchange = e => { timed = e.target.checked; };
