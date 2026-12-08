@@ -496,14 +496,48 @@ const FC_BANK = {
   ES: ["Am relaxed most of the time.", "Seldom feel blue.", "Remain calm under pressure.", "Rarely get irritated.", "Am not easily bothered by things.", "Feel comfortable with myself."],
   O: ["Have a vivid imagination.", "Have excellent ideas.", "Am quick to understand things.", "Spend time reflecting on things.", "Am full of ideas.", "Have a rich vocabulary."]
 };
+/* Original work-context statements (written for this app, not IPIP, not BAQ). 5 positive and 5 negative per trait. */
+const WORK50 = [
+  ["ES", 1, "Stay calm when a project goes off track."], ["ES", 1, "Take criticism of my work without getting defensive."], ["ES", 1, "Sleep well even in a demanding week."],
+  ["ES", 1, "Recover quickly when a plan fails."], ["ES", 1, "Stay composed in tense meetings."],
+  ["ES", -1, "Worry about decisions long after I make them."], ["ES", -1, "Feel tense before important presentations."], ["ES", -1, "Get frustrated when others slow me down."],
+  ["ES", -1, "Take setbacks at work personally."], ["ES", -1, "Find it hard to switch off after work."],
+  ["E", 1, "Enjoy presenting to large groups."], ["E", 1, "Speak up early in meetings."], ["E", 1, "Build new contacts quickly in a new company."],
+  ["E", 1, "Like leading workshops and group sessions."], ["E", 1, "Feel energised after a day full of meetings."],
+  ["E", -1, "Prefer to work alone on most tasks."], ["E", -1, "Wait for others to start the discussion."], ["E", -1, "Find networking events draining."],
+  ["E", -1, "Avoid being the spokesperson for my team."], ["E", -1, "Need quiet time to recover after group work."],
+  ["O", 1, "Enjoy exploring new technologies before others adopt them."], ["O", 1, "Like to question how things have always been done."], ["O", 1, "Enjoy working on problems with no clear answer."],
+  ["O", 1, "Look for ideas from other industries."], ["O", 1, "Like to try new ways of working."],
+  ["O", -1, "Prefer proven methods to new approaches."], ["O", -1, "Find abstract strategy discussions a waste of time."], ["O", -1, "Feel uneasy when there is no clear procedure."],
+  ["O", -1, "Stick to what has worked for me before."], ["O", -1, "Lose interest in ideas that are not practical right away."],
+  ["A", 1, "Take time to help colleagues with their problems."], ["A", 1, "Consider how a change will affect the people involved."], ["A", 1, "Give credit to others for shared results."],
+  ["A", 1, "Trust people until they give me a reason not to."], ["A", 1, "Try to find a solution that works for both sides."],
+  ["A", -1, "Put results before people's feelings."], ["A", -1, "Say exactly what I think, even if it hurts."], ["A", -1, "Find it hard to sympathise with people who resist change."],
+  ["A", -1, "Push my own view until others give in."], ["A", -1, "Am sceptical of other people's motives."],
+  ["C", 1, "Plan my week in detail."], ["C", 1, "Check my work carefully before I share it."], ["C", 1, "Finish what I start, even when it gets boring."],
+  ["C", 1, "Keep track of every commitment I make."], ["C", 1, "Set clear targets and measure progress against them."],
+  ["C", -1, "Start new tasks before I finish old ones."], ["C", -1, "Leave things until the last minute."], ["C", -1, "Lose track of details in long projects."],
+  ["C", -1, "Change plans often as I go."], ["C", -1, "Find routine follow-up tasks hard to keep doing."]
+];
+CONSISTENCY.push(
+  ["Recover quickly when a plan fails.", "Take setbacks at work personally."], ["Speak up early in meetings.", "Wait for others to start the discussion."],
+  ["Like to try new ways of working.", "Prefer proven methods to new approaches."], ["Trust people until they give me a reason not to.", "Am sceptical of other people's motives."],
+  ["Finish what I start, even when it gets boring.", "Start new tasks before I finish old ones."]
+);
+WORK50.filter(x => x[1] > 0).forEach(([t, , s]) => FC_BANK[t].push(s));
+const LIKERT_PER_KEY = 6; /* per trait: 6 positive + 6 negative = 60 statements a run */
 const SCALE = ["Totally disagree", "Disagree", "Neutral", "Agree", "Totally agree"];
 let baq = null;
 
+function makeLikert(r) {
+  const all = IPIP50.concat(WORK50), out = [];
+  TRAIT_ORDER.forEach(t => [1, -1].forEach(k => shuffle(all.filter(x => x[0] === t && x[1] === k), r).slice(0, LIKERT_PER_KEY).forEach(x => out.push(x))));
+  return shuffle(out, r).map(([t, k, s]) => ({ t, k, s }));
+}
 function makeFCPairs(r) {
   const combos = [];
   for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) combos.push([TRAIT_ORDER[i], TRAIT_ORDER[j]]);
-  const ring = shuffle(TRAIT_ORDER, r);
-  for (let i = 0; i < 5; i++) combos.push([ring[i], ring[(i + 1) % 5]]);
+  for (let n = 0; n < 2; n++) { const ring = shuffle(TRAIT_ORDER, r); for (let i = 0; i < 5; i++) combos.push([ring[i], ring[(i + 1) % 5]]); }
   const pools = {}; TRAIT_ORDER.forEach(t => pools[t] = shuffle(FC_BANK[t], r));
   return shuffle(combos, r).map(([a, b]) => {
     const pair = [{ t: a, s: pools[a].pop() }, { t: b, s: pools[b].pop() }];
@@ -514,7 +548,7 @@ function startBAQ(mode) {
   clearInterval(tick); state = null;
   const r = rng((Math.floor(Math.random() * 4294967296) ^ Date.now()) >>> 0);
   baq = mode === "likert"
-    ? { mode, items: shuffle(IPIP50, r).map(([t, k, s]) => ({ t, k, s })), pos: 0, ans: [] }
+    ? { mode, items: makeLikert(r), pos: 0, ans: [] }
     : { mode, items: makeFCPairs(r), pos: 0, ans: [] };
   showBAQ();
 }
@@ -584,7 +618,7 @@ function baqResults() {
   app.innerHTML = `
   <header style="display:grid;gap:6px"><h1>Your practice profile</h1></header>
   <div class="card">${html}
-  <p class="hint">Practice only. The statements come from the public-domain IPIP pool, not from the BAQ. On the real test: think of yourself at work, answer quickly, stay consistent.</p></div>
+  <p class="hint">Practice only. The statements come from the public-domain IPIP pool and from work-context statements written for this app, not from the BAQ. On the real test: think of yourself at work, answer quickly, stay consistent.</p></div>
   <div class="row"><button class="primary" id="againb">Try again (new order)</button><button id="guideb">Read: the five dimensions</button><button id="homeb">Back to start</button></div>`;
   document.getElementById("guideb").onclick = guide;
   const mode = baq.mode;
@@ -675,8 +709,8 @@ function home() {
   </div>
   <div class="card personality">
     <h2>Personality questionnaire (BAQ-style)</h2>
-    <p class="muted">No right answers and no timer. Rehearse both formats the BAQ may use, then see your trait profile and a consistency check. Statements come from the public-domain IPIP pool, not from the BAQ.</p>
-    <div class="row"><button class="primary" id="baq-likert">Agree scale · 50 statements</button><button class="primary" id="baq-fc">Forced choice · 15 pairs</button><button id="baq-guide">Read: the five dimensions</button></div>
+    <p class="muted">No right answers and no timer. Rehearse both formats the BAQ may use, then see your trait profile and a consistency check. Each run draws a new mix from 100 statements: the public-domain IPIP set plus work-context statements written for this app. None come from the BAQ.</p>
+    <div class="row"><button class="primary" id="baq-likert">Agree scale · 60 statements</button><button class="primary" id="baq-fc">Forced choice · 20 pairs</button><button id="baq-guide">Read: the five dimensions</button></div>
     <p class="hint">Keys: A to E (or 1 to 5) on the agree scale, 1 or 2 on forced choice.</p>
   </div>`;
   document.getElementById("baq-likert").onclick = () => startBAQ("likert");
