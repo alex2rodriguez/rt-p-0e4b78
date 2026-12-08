@@ -1,5 +1,5 @@
 // Offline cache for the practice test. The version changes whenever a file changes.
-const CACHE = 'practice-15c8df953e';
+const CACHE = 'practice-fa19308a47';
 const FILES = [
  "./",
  "fonts/SourceSans3-400-latin-ext.woff2",

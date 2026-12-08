@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
 <title>Reasoning Test Practice</title>
-<meta name="claude:search" content="A timed practice test for online reasoning assessments used in recruitment. The person answers numerical, verbal and abstract reasoning questions against a per-question countdown, then sees a score and a review of every answer with explanations. It looks like a clean exam screen, similar to psychometric aptitude test simulators.">
+<meta name="claude:search" content="A timed practice test for online reasoning assessments used in recruitment. The person answers numerical, verbal and abstract reasoning questions against a per-question countdown, then sees a score and a review of every answer with explanations. A personality questionnaire section rehearses agree-scale and forced-choice formats and shows a Big Five trait profile with a consistency check. It looks like a clean exam screen, similar to psychometric aptitude test simulators.">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* Layout: one centred exam column, a top bar with section and timer, question card below. */
@@ -94,6 +94,14 @@ th:first-child, td:first-child { text-align: left; }
 .ok .tag { color: var(--good); } .no .tag { color: var(--bad); } .skip .tag { color: var(--warn); }
 label.toggle { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
 .hint { font-size: .9rem; color: var(--muted); }
+.scale { display: grid; gap: 8px; }
+.traits { display: grid; gap: 14px; }
+.trait { display: grid; gap: 4px; }
+.trow { display: flex; justify-content: space-between; gap: 12px; }
+.tnum { font-variant-numeric: tabular-nums; color: var(--muted); }
+.tbar { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.tbar > div { height: 100%; background: var(--accent); border-radius: 99px; }
+.personality { border-top: 4px solid var(--warn); }
 @media (prefers-reduced-motion: no-preference) { .bar > div { transition: width 1s linear; } }
 </style>
 </head>
@@ -348,6 +356,142 @@ function abstractItems(seed) {
   }));
 }
 
+/* ---------- Personality (BAQ-style) practice: public-domain IPIP statements ---------- */
+const TRAITS = {
+  ES: { name: "Emotional stability", hi: "Calm under pressure, recovers fast from setbacks.", lo: "Feels stress and setbacks strongly. Can read as intense.", ask: "Tell us about a high-pressure moment. How did you stay effective?" },
+  E:  { name: "Extraversion", hi: "Energised by people, speaks up, takes the floor.", lo: "Reserved, listens first, prefers depth to breadth.", ask: "How do you build relationships in a new leadership team?" },
+  O:  { name: "Openness", hi: "Curious, full of ideas, likes abstract thinking.", lo: "Practical, prefers proven methods to new concepts.", ask: "Give an example of an idea you took from concept to production." },
+  A:  { name: "Altruism", hi: "Warm, supportive, attentive to others' needs.", lo: "Direct and task-focused. Can read as tough.", ask: "How do you handle people who fear AI will take their jobs?" },
+  C:  { name: "Conscientiousness", hi: "Organised, thorough, follows through.", lo: "Flexible, spontaneous, less attached to plans and detail.", ask: "How do you make sure pilots turn into delivered results?" }
+};
+const TRAIT_ORDER = ["ES", "E", "O", "A", "C"];
+/* IPIP Big-Five Factor Markers, 50 items (Goldberg 1992, public domain). +1 = positively keyed. */
+const IPIP50 = [
+  ["E", 1, "Am the life of the party."], ["E", -1, "Don't talk a lot."], ["E", 1, "Feel comfortable around people."], ["E", -1, "Keep in the background."],
+  ["E", 1, "Start conversations."], ["E", -1, "Have little to say."], ["E", 1, "Talk to a lot of different people at parties."], ["E", -1, "Don't like to draw attention to myself."],
+  ["E", 1, "Don't mind being the center of attention."], ["E", -1, "Am quiet around strangers."],
+  ["A", -1, "Feel little concern for others."], ["A", 1, "Am interested in people."], ["A", -1, "Insult people."], ["A", 1, "Sympathize with others' feelings."],
+  ["A", -1, "Am not interested in other people's problems."], ["A", 1, "Have a soft heart."], ["A", -1, "Am not really interested in others."], ["A", 1, "Take time out for others."],
+  ["A", 1, "Feel others' emotions."], ["A", 1, "Make people feel at ease."],
+  ["C", 1, "Am always prepared."], ["C", -1, "Leave my belongings around."], ["C", 1, "Pay attention to details."], ["C", -1, "Make a mess of things."],
+  ["C", 1, "Get chores done right away."], ["C", -1, "Often forget to put things back in their proper place."], ["C", 1, "Like order."], ["C", -1, "Shirk my duties."],
+  ["C", 1, "Follow a schedule."], ["C", 1, "Am exacting in my work."],
+  ["ES", -1, "Get stressed out easily."], ["ES", 1, "Am relaxed most of the time."], ["ES", -1, "Worry about things."], ["ES", 1, "Seldom feel blue."],
+  ["ES", -1, "Am easily disturbed."], ["ES", -1, "Get upset easily."], ["ES", -1, "Change my mood a lot."], ["ES", -1, "Have frequent mood swings."],
+  ["ES", -1, "Get irritated easily."], ["ES", -1, "Often feel blue."],
+  ["O", 1, "Have a rich vocabulary."], ["O", -1, "Have difficulty understanding abstract ideas."], ["O", 1, "Have a vivid imagination."], ["O", -1, "Am not interested in abstract ideas."],
+  ["O", 1, "Have excellent ideas."], ["O", -1, "Do not have a good imagination."], ["O", 1, "Am quick to understand things."], ["O", 1, "Use difficult words."],
+  ["O", 1, "Spend time reflecting on things."], ["O", 1, "Am full of ideas."]
+];
+/* Pairs that say nearly the same thing (or its opposite). After reverse scoring they should land close. */
+const CONSISTENCY = [
+  ["Get stressed out easily.", "Am relaxed most of the time."], ["Seldom feel blue.", "Often feel blue."], ["Change my mood a lot.", "Have frequent mood swings."],
+  ["Am interested in people.", "Am not really interested in others."], ["Have a vivid imagination.", "Do not have a good imagination."],
+  ["Start conversations.", "Don't talk a lot."], ["Like order.", "Leave my belongings around."], ["Feel little concern for others.", "Sympathize with others' feelings."]
+];
+/* Forced choice: positively worded IPIP statements, six per trait. */
+const FC_BANK = {
+  E: ["Am the life of the party.", "Feel comfortable around people.", "Start conversations.", "Don't mind being the center of attention.", "Take charge.", "Make friends easily."],
+  A: ["Am interested in people.", "Sympathize with others' feelings.", "Take time out for others.", "Feel others' emotions.", "Make people feel at ease.", "Have a soft heart."],
+  C: ["Am always prepared.", "Pay attention to details.", "Get chores done right away.", "Like order.", "Follow a schedule.", "Am exacting in my work."],
+  ES: ["Am relaxed most of the time.", "Seldom feel blue.", "Remain calm under pressure.", "Rarely get irritated.", "Am not easily bothered by things.", "Feel comfortable with myself."],
+  O: ["Have a vivid imagination.", "Have excellent ideas.", "Am quick to understand things.", "Spend time reflecting on things.", "Am full of ideas.", "Have a rich vocabulary."]
+};
+const SCALE = ["Totally disagree", "Disagree", "Neutral", "Agree", "Totally agree"];
+let baq = null;
+
+function makeFCPairs(r) {
+  const combos = [];
+  for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) combos.push([TRAIT_ORDER[i], TRAIT_ORDER[j]]);
+  const ring = shuffle(TRAIT_ORDER, r);
+  for (let i = 0; i < 5; i++) combos.push([ring[i], ring[(i + 1) % 5]]);
+  const pools = {}; TRAIT_ORDER.forEach(t => pools[t] = shuffle(FC_BANK[t], r));
+  return shuffle(combos, r).map(([a, b]) => {
+    const pair = [{ t: a, s: pools[a].pop() }, { t: b, s: pools[b].pop() }];
+    return r() < 0.5 ? pair : pair.reverse();
+  });
+}
+function startBAQ(mode) {
+  clearInterval(tick); state = null;
+  const r = rng((Math.floor(Math.random() * 4294967296) ^ Date.now()) >>> 0);
+  baq = mode === "likert"
+    ? { mode, items: shuffle(IPIP50, r).map(([t, k, s]) => ({ t, k, s })), pos: 0, ans: [] }
+    : { mode, items: makeFCPairs(r), pos: 0, ans: [] };
+  showBAQ();
+}
+function showBAQ() {
+  const it = baq.items[baq.pos], n = baq.items.length;
+  const body = baq.mode === "likert"
+    ? `<h2>I ${it.s.charAt(0).toLowerCase() + it.s.slice(1)}</h2>
+       <div class="scale">${SCALE.map((l, i) => `<button class="opt sc" data-v="${i + 1}" id="sc-${i + 1}"><span class="k">${"ABCDE"[i]}</span><span>${l}</span></button>`).join("")}</div>`
+    : `<h2>Which is more like you at work?</h2>
+       <div class="options">${it.map((x, i) => `<button class="opt sc" data-v="${i}" id="fc-${i}"><span class="k">${i + 1}</span><span>I ${x.s.charAt(0).toLowerCase() + x.s.slice(1)}</span></button>`).join("")}</div>
+       <p class="hint">Both may fit, or neither. Pick the closer one and move on.</p>`;
+  app.innerHTML = `
+  <div class="topbar"><span class="pill">Personality, ${baq.mode === "likert" ? "agree scale" : "forced choice"}</span>
+    <span class="muted" style="font-variant-numeric:tabular-nums">${baq.pos + 1} of ${n}</span><span class="timer">Untimed</span></div>
+  <div class="bar"><div style="width:${100 * baq.pos / n}%"></div></div>
+  <div class="card">${body}
+    <div class="row">${baq.pos > 0 ? '<button id="back">Back</button>' : ""}<button id="quitb">Stop and see profile</button></div></div>`;
+  app.querySelectorAll(".sc").forEach(b => b.onclick = () => answerBAQ(+b.dataset.v));
+  const back = document.getElementById("back"); if (back) back.onclick = () => { baq.pos--; baq.ans.pop(); showBAQ(); };
+  document.getElementById("quitb").onclick = () => baqResults();
+}
+function answerBAQ(v) {
+  baq.ans.push(v); baq.pos++;
+  if (baq.pos >= baq.items.length) baqResults(); else showBAQ();
+}
+document.addEventListener("keydown", e => {
+  if (!baq || baq.pos >= baq.items.length || !document.querySelector(".sc")) return;
+  const k = e.key.toUpperCase();
+  if (baq.mode === "likert") { const i = "ABCDE".indexOf(k); const n = parseInt(k, 10); if (i >= 0) answerBAQ(i + 1); else if (n >= 1 && n <= 5) answerBAQ(n); }
+  else { const n = parseInt(k, 10); if (n === 1 || n === 2) answerBAQ(n - 1); }
+});
+function bars(rows, max, unit) {
+  return `<div class="traits">${rows.map(x => `<div class="trait"><div class="trow"><b>${x.name}</b><span class="tnum">${x.label}</span></div>
+    <div class="tbar"><div style="width:${Math.round(100 * x.v / max)}%"></div></div>
+    <span class="hint">${x.note}</span></div>`).join("")}</div>`;
+}
+function baqResults() {
+  const done = baq.ans.length;
+  let html = "";
+  if (baq.mode === "likert") {
+    const sums = {}, cnt = {}, scored = {};
+    baq.ans.forEach((v, i) => { const it = baq.items[i]; const s = it.k > 0 ? v : 6 - v; sums[it.t] = (sums[it.t] || 0) + s; cnt[it.t] = (cnt[it.t] || 0) + 1; scored[it.s] = { s, raw: v }; });
+    const rows = TRAIT_ORDER.filter(t => cnt[t]).map(t => { const avg = sums[t] / cnt[t]; const p = Math.round((avg - 1) / 4 * 100);
+      return { name: TRAITS[t].name, v: p, label: `${p} / 100`, note: (p >= 60 ? TRAITS[t].hi : p <= 40 ? TRAITS[t].lo : "Middle of the range. Neither pole stands out.") + ` Likely question: ${TRAITS[t].ask}` }; });
+    const flags = [];
+    CONSISTENCY.forEach(([a, b]) => { if (scored[a] && scored[b] && Math.abs(scored[a].s - scored[b].s) >= 3) flags.push(`"I ${a.toLowerCase()}" and "I ${b.toLowerCase()}" point in opposite directions.`); });
+    const posA = baq.ans.filter((v, i) => baq.items[i].k > 0), negA = baq.ans.filter((v, i) => baq.items[i].k < 0);
+    if (posA.length >= 5 && negA.length >= 5 && posA.filter(v => v >= 4).length / posA.length > 0.6 && negA.filter(v => v >= 4).length / negA.length > 0.6)
+      flags.push("You agreed with most statements, including ones worded in opposite directions. Tests read this as a tendency to agree, not as a real trait. Read each statement on its own.");
+    const mid = baq.ans.filter(v => v === 3).length, ext = baq.ans.filter(v => v === 1 || v === 5).length;
+    if (done >= 10 && mid / done > 0.4) flags.push(`${mid} of ${done} answers were Neutral. Too many middle answers make the profile flat and say little about you.`);
+    const avgAll = TRAIT_ORDER.filter(t => cnt[t]).reduce((s, t) => s + sums[t] / cnt[t], 0) / Math.max(1, TRAIT_ORDER.filter(t => cnt[t]).length);
+    if (done >= 25 && avgAll > 4.5) flags.push("Every trait came out near the top. Real profiles have peaks and dips. An all-high profile can read as trying to look ideal.");
+    html = `<p class="muted">${done} of ${baq.items.length} statements answered. Scores run from 0 (every answer at the low pole) to 100 (every answer at the high pole). They are raw scores, not a comparison with managers, so read the shape, not the number. ${ext} answers were at an extreme (A or E).</p>
+      ${bars(rows, 100)}
+      <h2>Consistency check</h2>
+      ${flags.length ? `<div class="review">${flags.map(f => `<div class="ritem skip"><span>${esc(f)}</span></div>`).join("")}</div>` : '<p>No contradictions found between statements that say nearly the same thing.</p>'}`;
+  } else {
+    const picks = {}; TRAIT_ORDER.forEach(t => picks[t] = 0);
+    const shown = {}; TRAIT_ORDER.forEach(t => shown[t] = 0);
+    baq.ans.forEach((v, i) => { const pair = baq.items[i]; picks[pair[v].t]++; pair.forEach(x => shown[x.t]++); });
+    const rows = TRAIT_ORDER.slice().sort((a, b) => picks[b] - picks[a]).map(t => ({ name: TRAITS[t].name, v: picks[t], label: `chosen ${picks[t]} of ${shown[t]}`, note: TRAITS[t].hi + ` Likely question: ${TRAITS[t].ask}` }));
+    html = `<p class="muted">${done} of ${baq.items.length} pairs answered. Forced choice shows the order of your traits compared with each other, not how strong each one is. A trait at the bottom here is not a weakness. It only lost the comparison.</p>
+      ${bars(rows, Math.max(1, ...rows.map(x => x.v)))}`;
+  }
+  baq.pos = baq.items.length;
+  app.innerHTML = `
+  <header style="display:grid;gap:6px"><h1>Your practice profile</h1></header>
+  <div class="card">${html}
+  <p class="hint">Practice only. The statements come from the public-domain IPIP pool, not from the BAQ. On the real test: think of yourself at work, answer quickly, stay consistent.</p></div>
+  <div class="row"><button class="primary" id="againb">Try again (new order)</button><button id="homeb">Back to start</button></div>`;
+  const mode = baq.mode;
+  document.getElementById("againb").onclick = () => startBAQ(mode);
+  document.getElementById("homeb").onclick = () => { baq = null; home(); };
+}
+
 /* ---------- App ---------- */
 const SECTIONS = {
   num: { label: "Numerical reasoning", per: 90, n: 10, get: seed => makeNumerical(rng(seed)), note: "New numbers every attempt. No calculator. Use paper. Estimate first, then check the closest option." },
@@ -362,7 +506,7 @@ let absSeed = 20261208;
 function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch])); }
 
 function home() {
-  clearInterval(tick);
+  clearInterval(tick); baq = null;
   const cards = Object.entries(SECTIONS).map(([k, s]) => {
     const n = s.n;
     return `<div class="sec"><b>${s.label}</b><span class="meta">${n} questions · ${s.per} s each</span><span class="hint">${s.note}</span>
@@ -376,13 +520,22 @@ function home() {
     <div class="row"><label class="toggle" for="timed"><input type="checkbox" id="timed" ${timed ? "checked" : ""}> Timed (question moves on when time runs out)</label></div>
     <div class="row"><button id="start-all">Run all three sections</button></div>
     <p class="hint">Keys: 1 to 4 choose an answer, Enter confirms. You can't go back to a question, as in the real test.</p>
+  </div>
+  <div class="card personality">
+    <h2>Personality questionnaire (BAQ-style)</h2>
+    <p class="muted">No right answers and no timer. Rehearse both formats the BAQ may use, then see your trait profile and a consistency check. Statements come from the public-domain IPIP pool, not from the BAQ.</p>
+    <div class="row"><button class="primary" id="baq-likert">Agree scale · 50 statements</button><button class="primary" id="baq-fc">Forced choice · 15 pairs</button></div>
+    <p class="hint">Keys: A to E (or 1 to 5) on the agree scale, 1 or 2 on forced choice.</p>
   </div>`;
+  document.getElementById("baq-likert").onclick = () => startBAQ("likert");
+  document.getElementById("baq-fc").onclick = () => startBAQ("fc");
   app.querySelectorAll("[data-start]").forEach(b => b.onclick = () => start([b.dataset.start]));
   document.getElementById("start-all").onclick = () => start(["num", "verb", "abs"]);
   document.getElementById("timed").onchange = e => { timed = e.target.checked; };
 }
 
 function start(keys) {
+  baq = null;
   absSeed = (Math.floor(Math.random() * 4294967296) ^ Date.now()) >>> 0;
   const queue = [];
   keys.forEach((k, j) => SECTIONS[k].get((absSeed + j * 7919) >>> 0).forEach((it, i) => queue.push({ ...it, sec: k, idx: i })));
