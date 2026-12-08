@@ -215,7 +215,8 @@ function seriesQ(r) {
   return { ctx: "", q: `What is the next number in the series ${shown.join(", ")}, …?`, ...o, x: `${ans}: ${rule}.` };
 }
 function budgetQ(r) {
-  const parts = [ri(r, 2, 7), ri(r, 2, 7), ri(r, 2, 7)], unit = 5 * ri(r, 2, 8), sum = parts[0] + parts[1] + parts[2], total = sum * unit;
+  let parts; do { parts = [ri(r, 2, 7), ri(r, 2, 7), ri(r, 2, 7)]; } while (new Set(parts).size < 3);
+  const unit = 5 * ri(r, 2, 8), sum = parts[0] + parts[1] + parts[2], total = sum * unit;
   const names = ["IT", "Operations", "HR"], i = ri(r, 0, 2), v = parts[i] * unit;
   const o = opts(r, v, [total / 3, total * parts[i] / (sum - parts[i])], x => "EUR " + num(round(x, 1), Number.isInteger(round(x, 1)) ? 0 : 1) + "k", unit / 2);
   return { ctx: "", q: `A budget of EUR ${total}k is split between IT, Operations and HR in the ratio ${parts.join(" : ")}. How much does ${names[i]} get?`, ...o,
@@ -227,11 +228,68 @@ function shareOfQ(r) {
   return { ctx: "", q: `A department spent EUR ${A}k of a total budget of EUR ${B}k. What percentage of the budget did it spend?`, ...o,
     x: `${A} ÷ ${B} = ${num(round(A / B, 4), 4)} = ${num(round(v, 1), 1)}%.` };
 }
+/* More table types */
+TABLE_Q.push(
+  (r, T, ctx) => { const c = pick(r, T); const ch = (c.v[2] - c.v[1]) / c.v[1] * 100;
+    const o = opts(r, round(ch, 1), [(c.v[2] - c.v[1]) / c.v[2] * 100, (c.v[2] - c.v[0]) / c.v[0] * 100], v => num(round(v, 1), 1) + "%", 1.9);
+    return { ctx, q: `By what percentage did ${poss(c.n)} orders change from Q2 to Q3?`, ...o,
+      x: `(${c.v[2]} − ${c.v[1]}) ÷ ${c.v[1]} = ${c.v[2] - c.v[1]} ÷ ${c.v[1]} = ${num(round(ch, 1), 1)}%. Start from Q2, the earlier quarter.` }; },
+  (r, T, ctx) => { const c = pick(r, T); const p = 5 * ri(r, 1, 5); const v = c.v[2] * (1 + p / 100);
+    const o = opts(r, round(v, 1), [c.v[0] * (1 + p / 100), c.v[2] + p], x => num(round(x, 1), 1), 2.4);
+    return { ctx, q: `If ${poss(c.n)} orders grow by ${p}% from Q3 to Q4, what will its Q4 orders be, in thousands?`, ...o,
+      x: `${c.v[2]} × ${num(1 + p / 100, 2)} = ${num(round(v, 1), 1)}. Grow from Q3, and multiply. Adding ${p} is the trap.` }; },
+  (r, T, ctx) => { const t1 = T.reduce((s, x) => s + x.v[0], 0), t3 = T.reduce((s, x) => s + x.v[2], 0);
+    const c = T.reduce((a, b) => (b.v[2] / t3 - b.v[0] / t1) > (a.v[2] / t3 - a.v[0] / t1) ? b : a);
+    const s1 = c.v[0] / t1 * 100, s3 = c.v[2] / t3 * 100, pp = s3 - s1;
+    if (pp < 0.5) return null;
+    const o = opts(r, round(pp, 1), [(s3 - s1) / s1 * 100, c.g], v => num(round(v, 1), 1) + " pp", 0.8);
+    return { ctx, q: `By how many percentage points did ${poss(c.n)} share of total orders rise from Q1 to Q3?`, ...o,
+      x: `Q1 share: ${c.v[0]} ÷ ${t1} = ${num(round(s1, 1), 1)}%. Q3 share: ${c.v[2]} ÷ ${t3} = ${num(round(s3, 1), 1)}%. Difference: ${num(round(pp, 1), 1)} percentage points. The relative change in share (${num(round((s3 - s1) / s1 * 100, 1), 1)}%) is the trap.` }; }
+);
+/* More price types */
+PRICE_Q.push(
+  (r, P, ctx) => { const m = pick(r, [20, 25, 30, 40]); const c = round(P.p * (1 - m / 100), 2); const mg = (P.p - c) / P.p * 100;
+    const o = opts(r, round(mg, 1), [(P.p - c) / c * 100], v => num(round(v, 1), 1) + "%", 2.5);
+    return { ctx, q: `The product costs EUR ${num(c, 2)} to make and sells at the unit price above. What is the gross margin as a percentage of the selling price?`, ...o,
+      x: `(${num(P.p, 2)} − ${num(c, 2)}) ÷ ${num(P.p, 2)} = ${num(round(mg, 1), 1)}%. Dividing by the cost gives the markup (${num(round((P.p - c) / c * 100, 1), 1)}%), which is the trap.` }; },
+  (r, P, ctx) => { const vat = pick(r, [10, 21]); const inc = round(P.p * (1 + vat / 100), 2); const ex = round(inc / (1 + vat / 100), 2);
+    const o = opts(r, ex, [inc * (1 - vat / 100), inc - vat / 10], v => num(round(v, 2), 2), 0.35);
+    return { ctx, q: `A shelf price of EUR ${num(inc, 2)} includes ${vat}% VAT. What is the price without VAT, to the nearest cent?`, ...o,
+      x: `${num(inc, 2)} ÷ ${num(1 + vat / 100, 2)} = ${num(ex, 2)}. Taking ${vat}% off the gross price removes too much.` }; }
+);
+/* More stand-alone types */
+function compoundQ(r) {
+  const S = 10 * ri(r, 5, 40), g = ri(r, 3, 15), v = S * Math.pow(1 + g / 100, 2);
+  const o = opts(r, round(v, 1), [S * (1 + 2 * g / 100), S * (1 + g / 100)], x => "EUR " + num(round(x, 1), 1) + "m", 1.3);
+  return { ctx: "", q: `Sales of EUR ${S}m grow by ${g}% a year. What are sales after two years?`, ...o,
+    x: `${S} × ${num(1 + g / 100, 2)} × ${num(1 + g / 100, 2)} = ${num(round(v, 1), 1)}. Growth compounds, so adding ${2 * g}% once is the trap.` };
+}
+function weightedQ(r) {
+  let nA, nB; do { nA = ri(r, 3, 12); nB = ri(r, 3, 12); } while (nA === nB);
+  const x = ri(r, 18, 30), y = ri(r, 31, 45), v = (nA * x + nB * y) / (nA + nB);
+  const o = opts(r, round(v, 1), [(x + y) / 2], z => num(round(z, 1), 1) + " days", 1.4);
+  return { ctx: "", q: `Team A has ${nA} people who take ${x} days on average to close a month. Team B has ${nB} people who take ${y} days. What is the average for all ${nA + nB} people?`, ...o,
+    x: `(${nA} × ${x} + ${nB} × ${y}) ÷ ${nA + nB} = ${nA * x + nB * y} ÷ ${nA + nB} = ${num(round(v, 1), 1)}. The simple average of ${x} and ${y} ignores team size.` };
+}
+function rateQ(r) {
+  const k = ri(r, 3, 8), P1 = ri(r, 2, 6), H = ri(r, 2, 8), N = k * P1 * H;
+  let P2; do { P2 = ri(r, 2, 8); } while (P2 === P1);
+  const T = ri(r, 2, 10), M = k * P2 * T;
+  const o = opts(r, T, [T * P2 / P1, T * P1 / P2, M / N * H], z => num(round(z, 1), Number.isInteger(round(z, 1)) ? 0 : 1) + " hours", 1);
+  return { ctx: "", q: `${P1} people process ${N} invoices in ${H} hours. At the same rate per person, how long do ${P2} people need for ${M} invoices?`, ...o,
+    x: `Rate: ${N} ÷ (${P1} × ${H}) = ${k} invoices per person per hour. ${M} ÷ (${P2} × ${k}) = ${T} hours.` };
+}
+function pctOfPctQ(r) {
+  const a = pick(r, [20, 25, 30, 40, 50, 60]), b = pick(r, [10, 20, 25, 40, 50].filter(x => x !== a)), v = a * b / 100;
+  const o = opts(r, v, [Math.abs(a - b), b, (a + b) / 2], z => num(round(z, 1), Number.isInteger(z) ? 0 : 1) + "%", 2);
+  return { ctx: "", q: `${a}% of staff work in sales. ${b}% of the sales staff work remotely. What percentage of all staff are remote sales staff?`, ...o,
+    x: `${a}% × ${b}% = ${num(a / 100, 2)} × ${num(b / 100, 2)} = ${num(round(v, 1), Number.isInteger(v) ? 0 : 1)}%. Percentages of percentages multiply.` };
+}
 function makeNumerical(r) {
   const T = makeTable(r), tctx = tableHTML(T), P = makePrice(r), pctx = priceHTML(P);
-  const items = shuffle(TABLE_Q, r).slice(0, 4).map(f => f(r, T, tctx))
+  const items = shuffle(TABLE_Q, r).map(f => f(r, T, tctx)).filter(Boolean).slice(0, 4)
     .concat(shuffle(PRICE_Q, r).slice(0, 3).map(f => f(r, P, pctx)))
-    .concat([seriesQ(r)], shuffle([budgetQ, shareOfQ], r).map(f => f(r)));
+    .concat([seriesQ(r)], shuffle([budgetQ, shareOfQ, compoundQ, weightedQ, rateQ, pctOfPctQ], r).slice(0, 2).map(f => f(r)));
   return items;
 }
 
