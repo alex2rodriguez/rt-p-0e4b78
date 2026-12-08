@@ -592,48 +592,51 @@ function baqResults() {
   document.getElementById("homeb").onclick = () => { baq = null; home(); };
 }
 
-/* ---------- Reading view: the five dimensions (generic, no names: the app is public) ---------- */
+/* ---------- Reading view: the five dimensions for a C-level AI and transformation role (generic, no names: the app is public) ---------- */
 const GUIDE = [
-  ["1. Emotional stability", "The other end is called “neuroticism” in research.",
-   ["What it is: how strongly you react to stress, setbacks and criticism.", "High: calm under pressure, recovers fast, steady mood.", "Low: feels stress and worry strongly, reacts quickly, can be very alert to risk.",
-    "Name origin: Hans Eysenck used “neuroticism” in the 1950s. Work tests usually flip the scale and call it “emotional stability”, because nobody wants a report that says “neurotic”.",
-    "For a transformation lead: a new role often meets resistance. Expect a question on how you stay effective in conflict or when results are slow."]],
-  ["2. Extraversion", "",
-   ["What it is: where you get your energy, from people and activity, or from focus and quiet.", "High: talkative, takes the floor, builds networks fast, likes to lead in groups.", "Low (introversion): reserved, listens first, prefers depth to breadth, thinks before speaking.",
-    "Name origin: Carl Jung made “extravert” and “introvert” popular in 1921. The Latin roots mean “turning outward” and “turning inward”.",
-    "For a transformation lead: change across many countries means influencing people with no direct authority over them."]],
-  ["3. Openness", "Also called “openness to experience” or “intellect”.",
-   ["What it is: how much you like new ideas, abstract thinking and change.", "High: curious, full of ideas, comfortable with ambiguity, gets bored by routine.", "Low: practical, prefers proven methods, values what works today.",
-    "For a transformation lead: an AI role needs high openness. Show that your ideas reach production, not only slides."]],
-  ["4. Altruism", "Called “agreeableness” in research.",
-   ["What it is: how much you put others' needs and harmony first.", "High: warm, trusting, helpful, avoids conflict.", "Low: direct, sceptical, competitive, comfortable with tough calls.",
-    "Name note: the BAQ calls it “altruism”. Most other tests call it “agreeableness”. They measure about the same thing.",
-    "For a transformation lead: staff who fear for their jobs need empathy, but resistance from other leaders needs someone who can disagree openly. Prepare examples of both."]],
-  ["5. Conscientiousness", "",
-   ["What it is: how organised, careful and persistent you are.", "High: plans, finishes what you start, attentive to detail, reliable.", "Low: flexible, spontaneous, comfortable improvising, less attached to plans.",
-    "Research note: across many studies, this is the trait that best predicts job performance.",
-    "For a transformation lead: boards ask about return on investment. Show how you turn pilots into measured, delivered results."]]
+  { h: "Emotional stability", lvl: "High", what: "How you react to stress, setbacks and criticism.",
+    why: "A new transformation role meets resistance, and results take time. The leader has to stay steady under that pressure.",
+    show: "Calm in conflict, recovers fast from a failed pilot, does not take resistance personally.",
+    risk: "If too high: can look unconcerned about real risks.",
+    prep: "One example where you stayed effective while a project or a stakeholder pushed back hard." },
+  { h: "Conscientiousness", lvl: "High", what: "How organised, careful and persistent you are.",
+    why: "The board will ask about return on investment and cost. Data protection and governance need discipline too. Across many studies, this trait is the best predictor of job performance.",
+    show: "Clear plans, measured results, follow-through from pilot to scale, care with data and compliance.",
+    risk: "If too high: rigid, slow, too much process for a role that must move fast.",
+    prep: "One AI initiative you took from pilot to production, with the numbers." },
+  { h: "Openness", lvl: "High, balanced by delivery", what: "How much you like new ideas, abstract thinking and change.",
+    why: "An AI role needs curiosity and new ideas. Leaders also want hands-on people who deliver, not big plans and big budgets.",
+    show: "Curiosity, comfort with ambiguity, ideas that reached production.",
+    risk: "If too high: too many initiatives at once, nothing finished. This is the most likely follow-up question for a high score.",
+    prep: "One idea you took from concept to delivered value, and one idea you chose to stop." },
+  { h: "Extraversion", lvl: "Medium to high", what: "Where you get your energy, from people and activity, or from focus and quiet.",
+    why: "Change across many countries needs buy-in from country leaders who do not report to you.",
+    show: "Builds relationships fast, presents with confidence, brings people together.",
+    risk: "If too high: dominates the room and talks more than listens. That can read as politics.",
+    prep: "One example where you won over a group that had no reason to follow you." },
+  { h: "Altruism", lvl: "Medium", what: "How much you put others' needs and harmony first. Most tests call it “agreeableness”.",
+    why: "Staff who fear for their jobs need empathy. Resistance from other senior leaders needs someone who can disagree openly and hold a position.",
+    show: "Listens, takes fears seriously, communicates plainly, and still makes and defends hard calls.",
+    risk: "If too high: avoids conflict and gives in. If too low: seen as cold, and staff resist the change.",
+    prep: "One example of empathy during change, and one example of a firm disagreement with a peer." }
 ];
 function guide() {
   clearInterval(tick); state = null; baq = null;
   app.innerHTML = `
   <div class="row"><button id="gback">← Back to start</button></div>
-  <header style="display:grid;gap:8px"><h1>The five personality dimensions</h1>
-  <p class="muted">The “Big Five” is the most widely used model in work psychology, and the BAQ reports on these five traits. Each trait is a scale with two ends. Neither end is good or bad, and most people sit in the middle on most traits.</p></header>
-  <div class="card"><h2>Where the model comes from</h2>
-    <p>It starts with a simple idea: if a trait matters, people have a word for it.</p>
-    <ul class="glist"><li>1884: Francis Galton, a cousin of Darwin, counted trait words in a dictionary.</li>
-    <li>1936: Gordon Allport took about 4,500 trait words from an English dictionary.</li>
-    <li>Raymond Cattell grouped them into 16 factors.</li>
-    <li>1961: two US Air Force researchers, Tupes and Christal, reanalysed the data and kept finding five groups.</li>
-    <li>1981: Lewis Goldberg named them “the Big Five”. Costa and McCrae then built the NEO test on them.</li></ul>
-    <p class="hint">The BAQ trait names come from test-prep sites, not from Hudson itself.</p></div>
-  ${GUIDE.map(([h, sub, pts]) => `<div class="card"><h2>${h}</h2>${sub ? `<p class="muted">${sub}</p>` : ""}<ul class="glist">${pts.map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>`).join("")}
+  <header style="display:grid;gap:8px"><h1>The five dimensions for an AI transformation lead</h1>
+  <p class="muted">The BAQ scores five personality traits. Neither end of a trait is good or bad in general. What matters is the fit with the role. The levels below are a reasoned target for a C-level AI and transformation seat, not an official profile.</p></header>
+  <div class="card"><h2>Target profile at a glance</h2>
+    <div class="tablewrap"><table><thead><tr><th>Trait</th><th>Desirable level</th></tr></thead>
+    <tbody>${GUIDE.map(g => `<tr><td>${g.h}</td><td>${g.lvl}</td></tr>`).join("")}</tbody></table></div></div>
+  ${GUIDE.map((g, i) => `<div class="card"><h2>${i + 1}. ${g.h}: ${g.lvl.toLowerCase()}</h2>
+    <ul class="glist"><li><b>What it measures:</b> ${esc(g.what)}</li><li><b>Why it matters:</b> ${esc(g.why)}</li>
+    <li><b>Attributes to show:</b> ${esc(g.show)}</li><li><b>Risk:</b> ${esc(g.risk)}</li><li><b>Prepare:</b> ${esc(g.prep)}</li></ul></div>`).join("")}
   <div class="card"><h2>How to use this</h2><ol class="glist">
-    <li>Do the agree-scale questionnaire in this app. See which traits come out highest and lowest.</li>
-    <li>For each trait, prepare one true work example.</li>
-    <li>For your strongest trait, prepare one example where it became a risk. For example, high openness can mean starting too many initiatives at once. Interviewers often ask this, because it shows self-awareness.</li>
-    <li>On the real test, answer honestly. A profile that matches the person they meet in the interview is worth more than a “perfect” profile.</li></ol></div>
+    <li>Do the agree-scale questionnaire in this app and compare your profile with the target table.</li>
+    <li>Where you sit far from the target, prepare the example for that trait first.</li>
+    <li>For your strongest trait, prepare the “if too high” example. Interviewers often ask it, because it shows self-awareness.</li>
+    <li>On the real test, answer honestly. Do not aim for the target. A profile that matches the person they meet in the interview is worth more than a “perfect” one.</li></ol></div>
   <div class="row"><button class="primary" id="gtest">Take the agree-scale questionnaire</button><button id="gback2">Back to start</button></div>`;
   window.scrollTo(0, 0);
   document.getElementById("gback").onclick = home;
