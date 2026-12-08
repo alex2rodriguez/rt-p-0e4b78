@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0f6a6c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Test practice">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Reasoning Test Practice</title>
+<meta name="claude:search" content="A timed practice test for online reasoning assessments used in recruitment. The person answers numerical, verbal and abstract reasoning questions against a per-question countdown, then sees a score and a review of every answer with explanations. It looks like a clean exam screen, similar to psychometric aptitude test simulators.">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* Layout: one centred exam column, a top bar with section and timer, question card below. */
+:root {
+  --bg: #f3f5f4;
+  --surface: #ffffff;
+  --ink: #17262b;
+  --muted: #5d6d72;
+  --line: #d5dddc;
+  --accent: #0f6a6c;
+  --accent-soft: #e0efee;
+  --good: #1f7a3f;
+  --bad: #b3352b;
+  --warn: #b7791f;
+  --font-display: "Source Serif 4", Georgia, serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111a1c; --surface: #18252a; --ink: #e4ecec; --muted: #9aabae; --line: #2c3d42;
+    --accent: #4fb6b5; --accent-soft: #1d3a3c; --good: #5cc283; --bad: #ef7b70; --warn: #e3ac55;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111a1c; --surface: #18252a; --ink: #e4ecec; --muted: #9aabae; --line: #2c3d42;
+  --accent: #4fb6b5; --accent-soft: #1d3a3c; --good: #5cc283; --bad: #ef7b70; --warn: #e3ac55;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.5; }
+main { max-width: 760px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(64px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 20px; }
+h1, h2 { font-family: var(--font-display); font-weight: 600; text-wrap: balance; margin: 0; }
+h1 { font-size: 1.9rem; }
+h2 { font-size: 1.3rem; }
+p { margin: 0; max-width: 65ch; }
+.muted { color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 22px; display: grid; gap: 14px; }
+.sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.sec { border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: grid; gap: 6px; background: var(--surface); }
+.sec b { font-size: 1.05rem; }
+.sec .meta { color: var(--muted); font-size: .92rem; font-variant-numeric: tabular-nums; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 10px 16px; }
+button:focus-visible, label:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+button:disabled { opacity: .5; cursor: default; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pill { font-size: .85rem; font-weight: 600; padding: 3px 10px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+.timer { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1.2rem; }
+.timer.low { color: var(--bad); }
+.bar { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.bar > div { height: 100%; background: var(--accent); width: 100%; }
+.bar.low > div { background: var(--bad); }
+.context { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 12px 14px; border-radius: 0 8px 8px 0; display: grid; gap: 8px; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 360px; }
+th, td { border-bottom: 1px solid var(--line); padding: 6px 12px; text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+.options { display: grid; gap: 8px; }
+.opt { display: flex; align-items: center; gap: 12px; text-align: left; width: 100%; padding: 10px 14px; }
+.opt .k { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: .85rem; font-weight: 700; color: var(--muted); }
+.opt.sel { border-color: var(--accent); background: var(--accent-soft); }
+.opt.sel .k { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+.fig { display: inline-flex; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.fig svg { width: 36px; height: 36px; display: block; }
+.ex { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.btnchip { font-weight: 700; padding: 4px 10px; border-radius: 6px; border: 2px solid var(--accent); color: var(--accent); background: var(--surface); }
+.score { font-family: var(--font-display); font-size: 2.4rem; font-variant-numeric: tabular-nums; }
+.review { display: grid; gap: 10px; }
+.ritem { border: 1px solid var(--line); border-left-width: 5px; border-radius: 8px; padding: 12px 14px; display: grid; gap: 6px; background: var(--surface); }
+.ritem.ok { border-left-color: var(--good); }
+.ritem.no { border-left-color: var(--bad); }
+.ritem.skip { border-left-color: var(--warn); }
+.tag { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.ok .tag { color: var(--good); } .no .tag { color: var(--bad); } .skip .tag { color: var(--warn); }
+label.toggle { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.hint { font-size: .9rem; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { .bar > div { transition: width 1s linear; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+"use strict";
+/* ---------- Content: generated fresh on every start ---------- */
+function ri(r, a, b) { return a + Math.floor(r() * (b - a + 1)); }
+function pick(r, arr) { return arr[Math.floor(r() * arr.length)]; }
+function round(x, dp) { const m = Math.pow(10, dp); return Math.round((x + (x >= 0 ? 1e-9 : -1e-9)) * m) / m; }
+function poss(n) { return n === "Netherlands" ? "the Netherlands'" : n + "'s"; }
+function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+function num(x, dp) { return x.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp }); }
+function pct(x) { return num(round(x, 1), Number.isInteger(round(x, 1)) ? 0 : 1) + "%"; }
+/* Build 4 options: the correct value, the named traps, then near values, all distinct once formatted. */
+function opts(r, correct, traps, fmt, step) {
+  const out = [fmt(correct)];
+  const add = v => { if (typeof v !== "number" || !isFinite(v) || v <= 0) return; const s = fmt(v); if (!out.includes(s) && out.length < 4) out.push(s); };
+  traps.forEach(add);
+  let guard = 0;
+  while (out.length < 4 && guard++ < 200) { const k = ri(r, 1, 4) * (r() < 0.5 ? -1 : 1); add(correct + k * step); }
+  const sh = shuffle(out, r);
+  return { o: sh, a: sh.indexOf(fmt(correct)) };
+}
+
+const COUNTRIES = ["Spain", "Netherlands", "Belgium", "Greece", "Italy", "Germany", "France", "Poland", "Portugal"];
+function makeTable(r) {
+  for (;;) {
+    const names = shuffle(COUNTRIES, r).slice(0, 4);
+    const growth = shuffle([10, 15, 20, 25, 30, 40, 50], r).slice(0, 4);
+    const rows = names.map((n, i) => {
+      const q1 = 20 * ri(r, 2, 10), q3 = q1 * (100 + growth[i]) / 100;
+      const q2 = ri(r, Math.round(q1 * 0.9), q3);
+      return { n, v: [q1, q2, q3], g: growth[i] };
+    });
+    const maxG = rows.reduce((a, b) => b.g > a.g ? b : a);
+    const maxAbs = rows.reduce((a, b) => (b.v[2] - b.v[0]) > (a.v[2] - a.v[0]) ? b : a);
+    if (maxG !== maxAbs) return rows;
+  }
+}
+function tableHTML(rows) {
+  return `<p><b>Table 1.</b> Online orders by country, thousands</p><div class="tablewrap"><table>
+  <thead><tr><th>Country</th><th>Q1</th><th>Q2</th><th>Q3</th></tr></thead><tbody>
+  ${rows.map(x => `<tr><td>${x.n}</td><td>${x.v[0]}</td><td>${x.v[1]}</td><td>${x.v[2]}</td></tr>`).join("")}
+  </tbody></table></div>`;
+}
+const TABLE_Q = [
+  (r, T, ctx) => { const c = pick(r, T); const g = c.g;
+    const o = opts(r, g, [(c.v[2] - c.v[0]) / c.v[2] * 100, g + 5, g - 5], pct, 2.5);
+    return { ctx, q: `By what percentage did ${poss(c.n)} orders grow from Q1 to Q3?`, ...o,
+      x: `(${c.v[2]} − ${c.v[0]}) ÷ ${c.v[0]} = ${c.v[2] - c.v[0]} ÷ ${c.v[0]} = ${pct(g)}. Divide by the starting value, not the end value.` }; },
+  (r, T, ctx) => { const best = T.reduce((a, b) => b.g > a.g ? b : a); const big = T.reduce((a, b) => (b.v[2] - b.v[0]) > (a.v[2] - a.v[0]) ? b : a);
+    const o = shuffle(T.map(x => x.n), r);
+    return { ctx, q: "Which country had the largest percentage growth from Q1 to Q3?", o, a: o.indexOf(best.n),
+      x: T.map(x => `${x.n} ${pct(x.g)}`).join(", ") + `. ${big.n} has the biggest absolute rise (+${big.v[2] - big.v[0]}), which is the trap.` }; },
+  (r, T, ctx) => { const c = pick(r, T); const qi = ri(r, 0, 2); const tot = T.reduce((s, x) => s + x.v[qi], 0); const sh = c.v[qi] / tot * 100;
+    const o = opts(r, round(sh, 1), [c.v[qi] / (tot - c.v[qi]) * 100], v => num(round(v, 1), 1) + "%", 2.3);
+    return { ctx, q: `What share of all Q${qi + 1} orders came from ${c.n}?`, ...o,
+      x: `Q${qi + 1} total = ${T.map(x => x.v[qi]).join(" + ")} = ${tot}. ${c.v[qi]} ÷ ${tot} = ${num(round(sh, 1), 1)}%. Estimate with round numbers first.` }; },
+  (r, T, ctx) => { const [c1, c2] = shuffle(T, r); const a = c1.v[2], b = c2.v[2], g = gcd(a, b);
+    const right = `${a / g} : ${b / g}`;
+    const pool = [`${Math.round(a / b * 10) / 10} : 1`, `${a / g + 1} : ${b / g}`, `${a / g} : ${b / g + 1}`, `${b / g} : ${a / g}`, `${Math.max(1, a / g - 1)} : ${b / g}`];
+    for (let k = 2; k <= 6; k++) pool.push(`${a / g + k} : ${b / g}`, `${a / g} : ${b / g + k}`);
+    const out = [right]; pool.forEach(p => { if (!out.includes(p) && out.length < 4) out.push(p); });
+    const o = shuffle(out, r);
+    return { ctx, q: `What is the ratio of ${poss(c1.n)} orders to ${poss(c2.n)} orders in Q3, in lowest terms?`, o, a: o.indexOf(right),
+      x: `${a} : ${b}. Divide both by ${g}: ${right}. Check the order of the two countries.` }; },
+  (r, T, ctx) => { const c = pick(r, T); const s = c.v[0] + c.v[1] + c.v[2]; const avg = s / 3;
+    const o = opts(r, round(avg, 1), [(c.v[0] + c.v[2]) / 2, s / 4], v => num(round(v, 1), 1), 1.7);
+    return { ctx, q: `What were ${poss(c.n)} average quarterly orders over Q1 to Q3, in thousands?`, ...o,
+      x: `${c.v[0]} + ${c.v[1]} + ${c.v[2]} = ${s}. ${s} ÷ 3 = ${num(round(avg, 1), 1)}. Averaging only Q1 and Q3 is the trap.` }; },
+  (r, T, ctx) => { const [c1, c2] = shuffle(T, r); const s1 = c1.v.reduce((a, b) => a + b), s2 = c2.v.reduce((a, b) => a + b); const d = Math.abs(s1 - s2);
+    const o = opts(r, d, [Math.abs(c1.v[2] - c2.v[2]), d + 10, d - 10], v => num(v, 0), 6);
+    return { ctx, q: `Over Q1 to Q3 combined, what is the difference in orders between ${c1.n} and ${c2.n}, in thousands?`, ...o,
+      x: `${c1.n}: ${c1.v.join(" + ")} = ${s1}. ${c2.n}: ${c2.v.join(" + ")} = ${s2}. Difference: ${d}.` }; }
+];
+
+function makePrice(r) { return { p: 8 + 0.5 * ri(r, 0, 32), usd: round(1.04 + 0.01 * ri(r, 0, 10), 2), gbp: round(0.82 + 0.01 * ri(r, 0, 8), 2) }; }
+function priceHTML(P) { return `<p><b>Price sheet.</b> Unit price of a product: EUR ${num(P.p, 2)}. Exchange rates: 1 EUR = ${num(P.usd, 2)} USD and 1 EUR = ${num(P.gbp, 2)} GBP.</p>`; }
+const PRICE_Q = [
+  (r, P, ctx) => { const q = 50 * ri(r, 4, 18); const eur = q * P.p; const v = round(eur * P.gbp, 2);
+    const o = opts(r, v, [eur * P.usd, eur / P.gbp, eur], x => num(round(x, 2), 2), 37);
+    return { ctx, q: `A UK client buys ${q} units. What do they pay in GBP?`, ...o,
+      x: `${q} × ${num(P.p, 2)} = EUR ${num(eur, 2)}. × ${num(P.gbp, 2)} = GBP ${num(v, 2)}. Using the USD rate, or dividing, are the traps.` }; },
+  (r, P, ctx) => { const a = ri(r, 1, 3) * 5, b = pick(r, [5, 10, 15].filter(x => x !== a)); const v = round(P.p * (1 + a / 100) * (1 - b / 100), 2);
+    const o = opts(r, v, [P.p * (1 + (a - b) / 100), P.p * (1 + a / 100), P.p * (1 - b / 100)], x => num(round(x, 2), 2), 0.07);
+    return { ctx, q: `The unit price rises by ${a}%, then the new price gets a ${b}% discount. What is the final unit price in EUR, to the nearest cent?`, ...o,
+      x: `${num(P.p, 2)} × ${num(1 + a / 100, 2)} = ${num(round(P.p * (1 + a / 100), 4), 4)}. × ${num(1 - b / 100, 2)} = ${num(v, 2)}. Adding ${a} − ${b} = ${a - b}% is the classic trap.` }; },
+  (r, P, ctx) => { const amt = 500 * ri(r, 2, 18); const v = Math.round(amt / P.usd * P.gbp);
+    const o = opts(r, v, [amt * P.usd * P.gbp, amt / P.gbp * P.usd, amt * P.gbp], x => num(Math.round(x), 0), 45);
+    return { ctx, q: `A US invoice of USD ${num(amt, 0)} must be paid in GBP. Using the rates above, how much is that in GBP, to the nearest pound?`, ...o,
+      x: `USD → EUR: ${num(amt, 0)} ÷ ${num(P.usd, 2)} = EUR ${num(round(amt / P.usd, 2), 2)}. EUR → GBP: × ${num(P.gbp, 2)} = GBP ${num(v, 0)}. Go through EUR, dividing first.` }; },
+  (r, P, ctx) => { const a = pick(r, [10, 20, 25, 50]); const x = round(P.p * (1 + a / 100), 2);
+    const o = opts(r, P.p, [x * (1 - a / 100), x - a / 10], v => num(round(v, 2), 2), 0.5);
+    return { ctx, q: `After a ${a}% price increase, another product costs EUR ${num(x, 2)}. What did it cost before the increase?`, ...o,
+      x: `${num(x, 2)} ÷ ${num(1 + a / 100, 2)} = ${num(P.p, 2)}. Taking ${a}% off the new price gives too low a figure.` }; }
+];
+
+const SERIES = [
+  r => { const s = ri(r, 2, 6), k = ri(r, 1, 3); const t = [s]; for (let i = 0; i < 4; i++) t.push(t[i] * 2 + k); return { t, rule: `each term is double the previous one plus ${k}` }; },
+  r => { const s = ri(r, 2, 20), d = ri(r, 2, 5), m = ri(r, 1, 3); const t = [s]; for (let i = 0; i < 4; i++) t.push(t[i] + d + m * i); return { t, rule: `the gaps grow by ${m} each time: ${d}, ${d + m}, ${d + 2 * m}, ${d + 3 * m}` }; },
+  r => { const s = ri(r, 1, 4); const t = [s]; for (let i = 0; i < 4; i++) t.push(t[i] * 3); return { t, rule: "each term is three times the previous one" }; },
+  r => { const s = ri(r, 10, 30), a = ri(r, 5, 9), b = ri(r, 2, 4); const t = [s]; for (let i = 0; i < 5; i++) t.push(t[i] + (i % 2 === 0 ? a : -b)); return { t, rule: `the steps alternate +${a} and −${b}` }; },
+  r => { const c = ri(r, -3, 5); const t = [2, 3, 4, 5, 6].map(n => n * n + c); return { t, rule: `each term is a square number ${c >= 0 ? "plus " + c : "minus " + (-c)} (2², 3², 4², ...)` }; }
+];
+function seriesQ(r) {
+  const { t, rule } = pick(r, SERIES)(r);
+  const shown = t.slice(0, -1), ans = t[t.length - 1], gap = shown[shown.length - 1] - shown[shown.length - 2];
+  const o = opts(r, ans, [shown[shown.length - 1] + gap, ans + 1, ans - 1], v => num(v, 0), 2);
+  return { ctx: "", q: `What is the next number in the series ${shown.join(", ")}, …?`, ...o, x: `${ans}: ${rule}.` };
+}
+function budgetQ(r) {
+  const parts = [ri(r, 2, 7), ri(r, 2, 7), ri(r, 2, 7)], unit = 5 * ri(r, 2, 8), sum = parts[0] + parts[1] + parts[2], total = sum * unit;
+  const names = ["IT", "Operations", "HR"], i = ri(r, 0, 2), v = parts[i] * unit;
+  const o = opts(r, v, [total / 3, total * parts[i] / (sum - parts[i])], x => "EUR " + num(round(x, 1), Number.isInteger(round(x, 1)) ? 0 : 1) + "k", unit / 2);
+  return { ctx: "", q: `A budget of EUR ${total}k is split between IT, Operations and HR in the ratio ${parts.join(" : ")}. How much does ${names[i]} get?`, ...o,
+    x: `${parts.join(" + ")} = ${sum} parts. ${total} ÷ ${sum} = ${unit} per part. ${names[i]}: ${parts[i]} × ${unit} = ${v}k.` };
+}
+function shareOfQ(r) {
+  const B = 20 * ri(r, 10, 60), A = ri(r, 2, 9) * B / 20 + ri(r, 1, 9); const v = A / B * 100;
+  const o = opts(r, round(v, 1), [A / (B - A) * 100, (B - A) / B * 100], x => num(round(x, 1), 1) + "%", 1.3);
+  return { ctx: "", q: `A department spent EUR ${A}k of a total budget of EUR ${B}k. What percentage of the budget did it spend?`, ...o,
+    x: `${A} ÷ ${B} = ${num(round(A / B, 4), 4)} = ${num(round(v, 1), 1)}%.` };
+}
+function makeNumerical(r) {
+  const T = makeTable(r), tctx = tableHTML(T), P = makePrice(r), pctx = priceHTML(P);
+  const items = shuffle(TABLE_Q, r).slice(0, 4).map(f => f(r, T, tctx))
+    .concat(shuffle(PRICE_Q, r).slice(0, 3).map(f => f(r, P, pctx)))
+    .concat([seriesQ(r)], shuffle([budgetQ, shareOfQ], r).map(f => f(r)));
+  return items;
+}
+
+/* Verbal: 8 passages, 4 statements each. Each start draws 4 passages and 3 statements from each. */
+const TFC = ["True", "False", "Cannot say"];
+const PASSAGES = [
+  { p: "Pharmacy compounding prepares a medicine for one patient, for example a different dose or a form without a specific allergen. In most European countries, a pharmacist may compound a medicine only when no suitable licensed product is available. Compounded medicines do not go through the marketing authorisation process that applies to industrially made medicines. Their quality therefore depends heavily on the standards of the pharmacy and of the supplier of the raw materials.",
+    s: [["Compounded medicines need a marketing authorisation before a patient can use them.", 1, "The text says they do not go through that process."],
+        ["In most European countries, a pharmacist may compound a medicine even when a suitable licensed product exists.", 1, "Only when no suitable licensed product is available."],
+        ["Most compounded medicines are made for children.", 2, "The text gives no information about patient age. Sounding plausible is not enough."],
+        ["The quality of a compounded medicine depends partly on the supplier of the raw materials.", 0, "The last sentence says so."]] },
+  { p: "A company ran an AI pilot in its finance teams in three countries. The tool drafted replies to supplier invoice queries. In the two countries where team leads reviewed every draft during the first month, staff adoption after six months was above 70 percent. In the third country, drafts were sent without review from the first day, and adoption after six months was 35 percent. The company has not yet decided whether to extend the tool to other teams.",
+    s: [["Adoption after six months was higher where team leads reviewed drafts in the first month.", 0, "Above 70% in the two reviewed countries, 35% in the third."],
+        ["Reviewing the drafts caused the higher adoption.", 2, "The text shows two facts together, not that one caused the other."],
+        ["The company has decided to roll the tool out to its HR team.", 1, "It has not yet decided whether to extend the tool to other teams."],
+        ["The tool approved supplier invoices automatically.", 1, "It drafted replies to invoice queries. Nothing says it approved invoices."]] },
+  { p: "Under the company's new data policy, every dataset must have a named owner. Owners approve all access requests from outside their department. Requests from inside the department are approved automatically, unless the dataset contains personal data. The data protection officer reviews datasets that contain personal data once a year.",
+    s: [["A request from inside the department to a dataset without personal data needs no approval from the owner.", 0, "Such requests are approved automatically."],
+        ["The data protection officer reviews every dataset once a year.", 1, "Only datasets that contain personal data."],
+        ["Most of the company's datasets contain personal data.", 2, "The text gives no proportion."],
+        ["The owner must approve a request from another department.", 0, "Owners approve all access requests from outside their department."]] },
+  { p: "The group has bought 14 companies in the last five years. Each acquired company keeps its own brand for at least two years after the deal. Its finance systems move to the group platform within twelve months. Sales systems have no fixed timeline: local management decides when to move them, with the group's approval. So far, nine of the acquired companies have moved their sales systems.",
+    s: [["Local management can move the sales systems without the group's approval.", 1, "The move needs the group's approval."],
+        ["Five of the acquired companies have not yet moved their sales systems.", 0, "14 − 9 = 5."],
+        ["An acquired company may drop its own brand eighteen months after the deal.", 1, "It keeps its brand for at least two years."],
+        ["The companies that moved their sales systems are the largest ones.", 2, "The text says nothing about company size."]] },
+  { p: "The shared service centre handles accounts payable for eleven countries. Since January, invoices above EUR 50,000 need a second approval from the country controller. In the first quarter, the average time to pay an invoice rose from 28 to 31 days. The centre plans to automate the matching of invoices to purchase orders by the end of the year.",
+    s: [["Invoices below EUR 50,000 need a second approval from the country controller.", 1, "Only invoices above EUR 50,000."],
+        ["The second approval rule caused the rise in payment time.", 2, "Both happened, but the text does not link them."],
+        ["Invoice matching is already fully automated.", 1, "Automation is planned for the end of the year."],
+        ["The average time to pay an invoice increased in the first quarter.", 0, "From 28 to 31 days."]] },
+  { p: "All 600 managers must finish a four-hour course on responsible AI use by June. Managers who miss the deadline lose access to the company's generative AI tools until they complete the course. Employees who are not managers may also take the course, but for them it is optional.",
+    s: [["A manager who misses the deadline can still use the generative AI tools.", 1, "They lose access until they complete the course."],
+        ["Employees who are not managers can take the course.", 0, "They may take it. It is optional for them."],
+        ["Most managers will finish the course before June.", 2, "The text gives no forecast."],
+        ["The course takes a full working day.", 1, "It takes four hours."]] },
+  { p: "Last year, the company lost 6 percent of its pharmacy customers. In surveys, customers who left named delivery delays as their main reason. This year the company opened two new distribution centres, and in the first half churn fell to 4 percent on an annual basis. Prices did not change during this period.",
+    s: [["Delivery delays were the reason most often given by customers who left.", 0, "The surveys named it as the main reason."],
+        ["The new distribution centres reduced churn.", 2, "Churn fell after they opened. The text does not show cause."],
+        ["Prices went up this year.", 1, "Prices did not change."],
+        ["Last year the company lost fewer customers than its competitors did.", 2, "Competitors are not mentioned."]] },
+  { p: "Every employee must change their password every 90 days, unless they use multi-factor authentication, in which case the password does not expire. Multi-factor authentication is mandatory for all staff with access to financial systems. Contractors follow the same rules as employees.",
+    s: [["An employee with access to financial systems must change their password every 90 days.", 1, "They must use multi-factor authentication, so their password does not expire."],
+        ["A contractor without multi-factor authentication must change their password every 90 days.", 0, "Contractors follow the same rules as employees."],
+        ["Most employees use multi-factor authentication.", 2, "The text gives no proportion."],
+        ["Multi-factor authentication is optional for staff without access to financial systems.", 2, "The text only says it is mandatory for staff with that access. It says nothing about the others."]] }
+];
+function makeVerbal(r) {
+  const items = [];
+  shuffle(PASSAGES, r).slice(0, 4).forEach(P => {
+    shuffle(P.s, r).slice(0, 3).forEach(([q, a, x]) => items.push({ ctx: `<p>${P.p}</p>`, q, o: TFC, a, x }));
+  });
+  return items;
+}
+
+/* ---------- Abstract reasoning generator (answers computed by the same rules) ---------- */
+function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
+const SHAPES = ["arrow", "tri", "ell"];
+const OPS = {
+  reverse: { name: "reverses the order of the four shapes", fn: f => f.slice().reverse() },
+  invert:  { name: "swaps filled and empty for every shape", fn: f => f.map(c => ({ ...c, f: !c.f })) },
+  rotate:  { name: "turns every shape 90° clockwise", fn: f => f.map(c => ({ ...c, r: (c.r + 90) % 360 })) },
+  shift:   { name: "moves the first shape to the end", fn: f => f.slice(1).concat([f[0]]) },
+  outer:   { name: "swaps filled and empty for the two outer shapes only", fn: f => f.map((c, i) => (i === 0 || i === 3) ? { ...c, f: !c.f } : c) },
+  middle:  { name: "swaps the positions of the two middle shapes", fn: f => [f[0], f[2], f[1], f[3]] },
+  turnLast:{ name: "turns only the last shape 180°", fn: f => f.map((c, i) => i === 3 ? { ...c, r: (c.r + 180) % 360 } : c) }
+};
+const OPKEYS = Object.keys(OPS);
+const key = f => f.map(c => c.s + (c.f ? 1 : 0) + c.r).join("|");
+function randFig(r) { return Array.from({ length: 4 }, () => ({ s: SHAPES[Math.floor(r() * 3)], f: r() < 0.5, r: [0, 90, 180, 270][Math.floor(r() * 4)] })); }
+function figWhereChanges(r, op) { for (;;) { const f = randFig(r); if (key(OPS[op].fn(f)) !== key(f)) return f; } }
+function shuffle(arr, r) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function buildAbstract(seed) {
+  const r = rng(seed);
+  const items = [];
+  for (let n = 0; n < 8; n++) {
+    const two = n >= 2;
+    for (;;) {
+      const [A, B] = shuffle(OPKEYS, r);
+      const e1 = figWhereChanges(r, A), e2 = figWhereChanges(r, B);
+      const t = randFig(r);
+      const correct = two ? OPS[B].fn(OPS[A].fn(t)) : OPS[B].fn(t);
+      const near = two
+        ? [OPS[A].fn(t), OPS[B].fn(t), OPS[A].fn(OPS[B].fn(t))]
+        : [OPS[A].fn(t), OPS[A].fn(OPS[B].fn(t))];
+      const others = [];
+      OPKEYS.forEach(k => { others.push(OPS[k].fn(t)); OPKEYS.forEach(k2 => others.push(OPS[k2].fn(OPS[k].fn(t)))); });
+      const seen = new Set([key(correct), key(t)]);
+      const distract = [];
+      for (const f of near.concat(shuffle(others, r))) { const k = key(f); if (!seen.has(k)) { seen.add(k); distract.push(f); } if (distract.length === 3) break; }
+      if (distract.length < 3 || key(correct) === key(t)) continue;
+      const opts = shuffle([correct].concat(distract), r);
+      items.push({ A, B, e1, e2, t, two, opts, a: opts.findIndex(f => key(f) === key(correct)),
+        x: `Button ◆ ${OPS[A].name}. Button ● ${OPS[B].name}.` + (two ? " Apply ◆ first, then ●." : "") });
+      break;
+    }
+  }
+  return items;
+}
+function shapeSVG(c) {
+  const paths = {
+    arrow: '<polygon points="6,20 20,7 20,15 34,15 34,25 20,25 20,33"/>',
+    tri: '<polygon points="7,7 33,33 7,33"/>',
+    ell: '<path d="M9 6 H17 V25 H33 V33 H9 Z"/>'
+  };
+  const style = c.f ? 'fill="currentColor" stroke="currentColor"' : 'fill="none" stroke="currentColor"';
+  return `<svg viewBox="0 0 40 40" aria-hidden="true"><g ${style} stroke-width="2.2" stroke-linejoin="round" transform="rotate(${c.r} 20 20)">${paths[c.s]}</g></svg>`;
+}
+function figHTML(f) { return `<span class="fig" role="img" aria-label="figure">${f.map(shapeSVG).join("")}</span>`; }
+function abstractCtx(it) {
+  return `<p>Each button changes a figure in one fixed way. Work out the rule from the examples.</p>
+  <div class="ex">${figHTML(it.e1)}<span class="btnchip">◆</span>→ ${figHTML(OPS[it.A].fn(it.e1))}</div>
+  <div class="ex">${figHTML(it.e2)}<span class="btnchip">●</span>→ ${figHTML(OPS[it.B].fn(it.e2))}</div>
+  <div class="ex"><b>Start:</b> ${figHTML(it.t)}</div>`;
+}
+function abstractItems(seed) {
+  return buildAbstract(seed).map(it => ({
+    ctx: abstractCtx(it),
+    q: it.two ? "What does the start figure look like after pressing ◆ and then ●?" : "What does the start figure look like after pressing ●?",
+    o: it.opts.map(figHTML), a: it.a, x: it.x, html: true
+  }));
+}
+
+/* ---------- App ---------- */
+const SECTIONS = {
+  num: { label: "Numerical reasoning", per: 90, n: 10, get: seed => makeNumerical(rng(seed)), note: "New numbers every attempt. No calculator. Use paper. Estimate first, then check the closest option." },
+  verb: { label: "Verbal reasoning", per: 60, n: 12, get: seed => makeVerbal(rng(seed)), note: "A new mix of texts and statements every attempt. Judge only from the text." },
+  abs: { label: "Abstract reasoning", per: 90, n: 8, get: seed => abstractItems(seed), note: "New figures every attempt. Find what each button does, then apply it." }
+};
+const app = document.getElementById("app");
+let state = null, tick = null;
+let timed = true;
+let absSeed = 20261208;
+
+function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch])); }
+
+function home() {
+  clearInterval(tick);
+  const cards = Object.entries(SECTIONS).map(([k, s]) => {
+    const n = s.n;
+    return `<div class="sec"><b>${s.label}</b><span class="meta">${n} questions · ${s.per} s each</span><span class="hint">${s.note}</span>
+    <button class="primary" data-start="${k}" id="start-${k}">Start</button></div>`;
+  }).join("");
+  app.innerHTML = `
+  <header style="display:grid;gap:8px"><h1>Reasoning test practice</h1>
+  <p class="muted">Practice in the format of Hudson-style reasoning tests: multiple choice, with a countdown per question. The questions are original practice items, not official test content.</p></header>
+  <section class="sections">${cards}</section>
+  <div class="card">
+    <div class="row"><label class="toggle" for="timed"><input type="checkbox" id="timed" ${timed ? "checked" : ""}> Timed (question moves on when time runs out)</label></div>
+    <div class="row"><button id="start-all">Run all three sections</button></div>
+    <p class="hint">Keys: 1 to 4 choose an answer, Enter confirms. You can't go back to a question, as in the real test.</p>
+  </div>`;
+  app.querySelectorAll("[data-start]").forEach(b => b.onclick = () => start([b.dataset.start]));
+  document.getElementById("start-all").onclick = () => start(["num", "verb", "abs"]);
+  document.getElementById("timed").onchange = e => { timed = e.target.checked; };
+}
+
+function start(keys) {
+  absSeed = (Math.floor(Math.random() * 4294967296) ^ Date.now()) >>> 0;
+  const queue = [];
+  keys.forEach((k, j) => SECTIONS[k].get((absSeed + j * 7919) >>> 0).forEach((it, i) => queue.push({ ...it, sec: k, idx: i })));
+  state = { queue, pos: 0, answers: [], sel: null, left: 0, keys };
+  showQ();
+}
+
+function showQ() {
+  clearInterval(tick);
+  const it = state.queue[state.pos];
+  const sec = SECTIONS[it.sec];
+  const secItems = state.queue.filter(q => q.sec === it.sec).length;
+  state.sel = null; state.left = sec.per;
+  app.innerHTML = `
+  <div class="topbar"><span class="pill">${sec.label}</span>
+    <span class="muted" style="font-variant-numeric:tabular-nums">Question ${it.idx + 1} of ${secItems}</span>
+    <span class="timer" id="timer">${timed ? fmt(state.left) : "Untimed"}</span></div>
+  <div class="bar" id="bar" ${timed ? "" : 'style="visibility:hidden"'}><div id="barfill"></div></div>
+  <div class="card">
+    ${it.ctx ? `<div class="context">${it.ctx}</div>` : ""}
+    <h2>${it.html ? it.q : esc(it.q)}</h2>
+    <div class="options">${it.o.map((o, i) => `<button class="opt" data-i="${i}" id="opt-${i}"><span class="k">${i + 1}</span><span>${it.html ? o : esc(o)}</span></button>`).join("")}</div>
+    <div class="row"><button class="primary" id="next" disabled>Confirm and continue</button><button id="quit">Stop and see results</button></div>
+  </div>`;
+  app.querySelectorAll(".opt").forEach(b => b.onclick = () => choose(+b.dataset.i));
+  document.getElementById("next").onclick = () => commit(state.sel);
+  document.getElementById("quit").onclick = () => results();
+  if (timed) tick = setInterval(() => {
+    state.left--;
+    const t = document.getElementById("timer"), bar = document.getElementById("bar"), fill = document.getElementById("barfill");
+    if (!t) return;
+    t.textContent = fmt(Math.max(0, state.left));
+    fill.style.width = (100 * Math.max(0, state.left) / sec.per) + "%";
+    const low = state.left <= 15; t.classList.toggle("low", low); bar.classList.toggle("low", low);
+    if (state.left <= 0) commit(state.sel, true);
+  }, 1000);
+}
+function fmt(s) { return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+function choose(i) {
+  state.sel = i;
+  app.querySelectorAll(".opt").forEach(b => b.classList.toggle("sel", +b.dataset.i === i));
+  document.getElementById("next").disabled = false;
+}
+function commit(sel, timeout) {
+  clearInterval(tick);
+  const it = state.queue[state.pos];
+  state.answers.push({ it, sel: sel === null || sel === undefined ? null : sel, used: SECTIONS[it.sec].per - Math.max(0, state.left), timeout: !!timeout && sel === null });
+  state.pos++;
+  if (state.pos >= state.queue.length) results(); else showQ();
+}
+document.addEventListener("keydown", e => {
+  if (!state || state.pos >= state.queue.length || !document.getElementById("next")) return;
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= state.queue[state.pos].o.length) choose(n - 1);
+  if (e.key === "Enter" && state.sel !== null) { e.preventDefault(); commit(state.sel); }
+});
+
+function results() {
+  clearInterval(tick);
+  const ans = state.answers;
+  const bySec = {};
+  ans.forEach(a => { const s = bySec[a.it.sec] || (bySec[a.it.sec] = { ok: 0, n: 0, time: 0 }); s.n++; s.time += a.used; if (a.sel === a.it.a) s.ok++; });
+  const total = ans.filter(a => a.sel === a.it.a).length;
+  const tiles = Object.entries(bySec).map(([k, s]) => `<div class="sec"><b>${SECTIONS[k].label}</b><span class="score">${s.ok} / ${s.n}</span><span class="meta">Average ${Math.round(s.time / s.n)} s per question${timed ? ` of ${SECTIONS[k].per} s` : ""}</span></div>`).join("");
+  const rev = ans.map(a => {
+    const it = a.it; const cls = a.sel === null ? "skip" : a.sel === it.a ? "ok" : "no";
+    const tag = a.sel === null ? (a.timeout ? "Time ran out" : "Not answered") : a.sel === it.a ? "Correct" : "Wrong";
+    const show = i => it.html ? it.o[i] : esc(it.o[i]);
+    return `<div class="ritem ${cls}"><span class="tag">${tag} · ${SECTIONS[it.sec].label}, question ${it.idx + 1}</span>
+      <div>${it.html ? it.q : esc(it.q)}</div>
+      ${it.html ? `<div class="context">${it.ctx}</div>` : ""}
+      <div class="row"><span class="muted">Your answer:</span> ${a.sel === null ? "none" : show(a.sel)} <span class="muted">Correct:</span> ${show(it.a)}</div>
+      <div class="hint">${esc(it.x)}</div></div>`;
+  }).join("");
+  state.pos = state.queue.length;
+  app.innerHTML = `
+  <header style="display:grid;gap:6px"><h1>Results</h1><p class="muted">${total} of ${ans.length} correct. The real test scores you against a norm group of managers, so speed and accuracy both count.</p></header>
+  <section class="sections">${tiles || '<p class="muted">No answers recorded.</p>'}</section>
+  <div class="row"><button class="primary" id="again">Try again (new abstract figures)</button><button id="home">Back to start</button></div>
+  <h2>Review</h2>
+  <section class="review">${rev}</section>`;
+  document.getElementById("again").onclick = () => start(state.keys);
+  document.getElementById("home").onclick = () => { state = null; home(); };
+}
+home();
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js');});}</script>
+</body>
+</html>
